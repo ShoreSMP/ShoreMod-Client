@@ -37,35 +37,36 @@ public final class ShoreHud {
     private static List<Readout> cachedReadouts=List.of();
     private static long nextReadouts,cachedSession;
     private static Object readoutPlayer;
+    private static ShoreHudProfiles.Layout readoutProfile;
     /** One short readout per box, e.g. "118 FPS" or "XYZ: 3, -60, 10", tagged with its module id for sizing. */
-    private static List<Readout> lines(MinecraftClient client){
+    private static List<Readout> lines(MinecraftClient client,ShoreHudProfiles.Layout profile){
         long now=System.nanoTime();
-        if(now<nextReadouts&&readoutPlayer==client.player&&cachedSession==ShoreClient.sessionEpoch)return cachedReadouts;
+        if(now<nextReadouts&&readoutPlayer==client.player&&cachedSession==ShoreClient.sessionEpoch&&readoutProfile==profile)return cachedReadouts;
         Config c=ShoreClient.config;var player=client.player;var out=new ArrayList<Readout>();
         boolean hidePosition=false;
-        if(c.hudFps)out.add(new Readout("fps",client.getCurrentFps()+" FPS"));
-        if(c.hudPing&&player!=null&&client.getNetworkHandler()!=null&&!client.isInSingleplayer()){
+        if(ShoreHudProfiles.enabled(profile,"fps",c.hudFps))out.add(new Readout("fps",client.getCurrentFps()+" FPS"));
+        if(ShoreHudProfiles.enabled(profile,"ping",c.hudPing)&&player!=null&&client.getNetworkHandler()!=null&&!client.isInSingleplayer()){
             var entry=client.getNetworkHandler().getPlayerListEntry(player.getUuid());
             if(entry!=null)out.add(new Readout("ping",entry.getLatency()+" ms"));
         }
-        if(c.hudCoords&&player!=null&&!hidePosition){
+        if(ShoreHudProfiles.enabled(profile,"coords",c.hudCoords)&&player!=null&&!hidePosition){
             out.add(new Readout("coords","XYZ: "+player.getBlockX()+", "+player.getBlockY()+", "+player.getBlockZ()));
             var facing=player.getHorizontalFacing();
             String axis=switch(facing){case NORTH->"-Z";case SOUTH->"+Z";case EAST->"+X";case WEST->"-X";default->"";};
             if(c.coordsFacing)out.add(new Readout("coords",title(facing.asString())+(c.coordsAxis?" ("+axis+")":"")));
         }
-        if(c.hudBiome&&player!=null&&client.world!=null&&!hidePosition)
+        if(ShoreHudProfiles.enabled(profile,"biome",c.hudBiome)&&player!=null&&client.world!=null&&!hidePosition)
             out.add(new Readout("biome",client.world.getBiome(player.getBlockPos()).getKey().map(k->title(k.getValue().getPath())).orElse("Unknown")));
-        if(c.dayCounter&&client.world!=null){
+        if(ShoreHudProfiles.enabled(profile,"days",c.dayCounter)&&client.world!=null){
             long ticks=client.world.getTimeOfDay();long day=Math.floorDiv(ticks,24000)+(c.dayOneBased?1:0)+(long)c.dayOffset;
             String value=c.dayLabel+" "+day;
             if(c.dayShowTime){long minutes=Math.floorMod(ticks+6000,24000)*1440/24000;value+=String.format(Locale.ROOT,"  %02d:%02d",minutes/60,minutes%60);}
             out.add(new Readout("days",value));
         }
-        if(c.hudClock)out.add(new Readout("clock",LocalTime.now().format(CLOCK[(c.clockTwelveHour?2:0)+(c.clockSeconds?1:0)])));
+        if(ShoreHudProfiles.enabled(profile,"clock",c.hudClock))out.add(new Readout("clock",LocalTime.now().format(CLOCK[(c.clockTwelveHour?2:0)+(c.clockSeconds?1:0)])));
         var target=ShorePvp.target();
-        if(c.targetHud&&target!=null)out.add(new Readout("target",target.getName().getString()+"  ❤ "+String.format(Locale.ROOT,"%.1f",target.getHealth()+target.getAbsorptionAmount())+(c.targetDistance?String.format(Locale.ROOT,"  %.1fm",target.distanceTo(player)):"")));
-        if(c.potionHud&&player!=null){
+        if(ShoreHudProfiles.enabled(profile,"target",c.targetHud)&&target!=null)out.add(new Readout("target",target.getName().getString()+"  ❤ "+String.format(Locale.ROOT,"%.1f",target.getHealth()+target.getAbsorptionAmount())+(c.targetDistance?String.format(Locale.ROOT,"  %.1fm",target.distanceTo(player)):"")));
+        if(ShoreHudProfiles.enabled(profile,"potions",c.potionHud)&&player!=null){
             var effects=new ArrayList<>(player.getStatusEffects());
             effects.sort(Comparator.comparingInt(e->-e.getDuration()));
             for(var e:effects){
@@ -77,12 +78,17 @@ public final class ShoreHud {
                 out.add(new Readout("potions",name+roman+"  "+time));
             }
         }
-        if(c.cps)out.add(new Readout("cps",c.cpsRight?ShoreTools.cps(true)+" | "+ShoreTools.cps(false)+" CPS":ShoreTools.cps(true)+" CPS"));
-        if(player!=null&&c.toggleSprintHud){
+        if(ShoreHudProfiles.enabled(profile,"cps",c.cps))out.add(new Readout("cps",c.cpsRight?ShoreTools.cps(true)+" | "+ShoreTools.cps(false)+" CPS":ShoreTools.cps(true)+" CPS"));
+        if(player!=null&&ShoreHudProfiles.enabled(profile,"togglesprint",c.toggleSprintHud)){
             if(c.toggleSneak&&client.options.sneakKey.isPressed())out.add(new Readout("togglesprint","Sneaking (Toggled)"));
             else if(c.toggleSprint&&client.options.sprintKey.isPressed())out.add(new Readout("togglesprint","Sprinting (Toggled)"));
         }
-        nextReadouts=now+100_000_000L;readoutPlayer=client.player;cachedSession=ShoreClient.sessionEpoch;cachedReadouts=List.copyOf(out);
+        if(ShoreHudProfiles.enabled(profile,"lagmeter",c.hudLag)){
+            out.add(new Readout("lagmeter",ShoreLag.clientLine(client)));
+            out.add(new Readout("lagmeter",ShoreLag.networkLine(client)));
+            out.add(new Readout("lagmeter",ShoreLag.worldLine(client)));
+        }
+        nextReadouts=now+100_000_000L;readoutPlayer=client.player;cachedSession=ShoreClient.sessionEpoch;readoutProfile=profile;cachedReadouts=List.copyOf(out);
         return cachedReadouts;
     }
 
@@ -108,22 +114,36 @@ public final class ShoreHud {
         var client=MinecraftClient.getInstance();Config c=ShoreClient.config;
         if(c==null||client.player==null||client.options.hudHidden||ShoreDebug.isPanelOpen())return;
         var tr=client.textRenderer;
-        float global=net.shoresmp.core.HudScale.guiUnits(client.getWindow().getFramebufferHeight(),client.getWindow().getScaleFactor(),c.hudScale,100);
+        var profile=ShoreHudProfiles.active(client,c);
+        if(ShoreHudProfiles.enabled(profile,"lagmeter",c.hudLag))ShoreLag.frame(client);
+        float global=net.shoresmp.core.HudScale.guiUnits(client.getWindow().getFramebufferHeight(),client.getWindow().getScaleFactor(),ShoreHudProfiles.scale(profile,c.hudScale),100);
         List<Block> blocks=new ArrayList<>();
-        for(Readout r:lines(client)){
+        for(Readout r:lines(client,profile)){
             int w=tr.getWidth(r.text())+c.hudPadding*2;
             blocks.add(new Block(w,BOX_H,global*c.hudSize(r.id())/100f,g->{
                 box(g,0,0,w,BOX_H);
                 g.drawText(tr,r.text(),c.hudPadding,(BOX_H-8)/2+1,textColor(),c.hudShadow);
             }));
         }
-        if (c.stopwatch) blocks.add(stopwatchBlock(tr, c, global*c.hudSize("stopwatch")/100f));
-        if(c.keystrokes)blocks.add(keystrokes(client,global*c.hudSize("keystrokes")/100f));
-        if(c.itemCounter){
+        if(ShoreHudProfiles.enabled(profile,"powerhud",c.powerHud)){
+            var power=ShorePowerHud.display(client);
+            if(power!=null){
+                int w=Math.max(tr.getWidth(power.name()),Math.max(tr.getWidth(power.action()),tr.getWidth(power.status())))+2*c.hudPadding;
+                blocks.add(new Block(w,38,global*c.hudSize("powerhud")/100f,g->{
+                    box(g,0,0,w,38);
+                    g.drawText(tr,power.name(),c.hudPadding,4,textColor(),c.hudShadow);
+                    g.drawText(tr,power.action(),c.hudPadding,15,textColor(),c.hudShadow);
+                    g.drawText(tr,power.status(),c.hudPadding,26,power.cooling()?0xFFFFCE88:0xFFC8CDD3,c.hudShadow);
+                }));
+            }
+        }
+        if (ShoreHudProfiles.enabled(profile,"stopwatch",c.stopwatch)) blocks.add(stopwatchBlock(tr, c, global*c.hudSize("stopwatch")/100f));
+        if(ShoreHudProfiles.enabled(profile,"keystrokes",c.keystrokes))blocks.add(keystrokes(client,global*c.hudSize("keystrokes")/100f));
+        if(ShoreHudProfiles.enabled(profile,"items",c.itemCounter)){
             float sc=global*c.hudSize("items")/100f;
             for(var count:itemCounts(client,c))if(count.amount()>0||c.itemsShowZero)blocks.add(itemRow(tr,count.icon(),count.label(),textColor(),sc));
         }
-        if(c.hudArmor){
+        if(ShoreHudProfiles.enabled(profile,"armor",c.hudArmor)){
             float sc=global*c.hudSize("armor")/100f;
             for(EquipmentSlot slot:SLOTS){
                 ItemStack s=client.player.getEquippedStack(slot);
@@ -139,7 +159,8 @@ public final class ShoreHud {
         // Stack the blocks down from the chosen corner, each at its own scale. When a column would run
         // into chat (left side) or off the screen, the next blocks start a new column beside it.
         int sw=ctx.getScaledWindowWidth(),sh=ctx.getScaledWindowHeight();
-        boolean right=c.hudCorner==1||c.hudCorner==3,bottom=c.hudCorner>=2;
+        int corner=ShoreHudProfiles.corner(profile,c.hudCorner);
+        boolean right=corner==1||corner==3,bottom=corner>=2;
         final float gap=c.hudGap*global,margin=c.hudMargin*global;
         float topOffset=right&&!bottom&&!client.player.getStatusEffects().isEmpty()?52:0;
         int chatH=net.minecraft.client.gui.hud.ChatHud.getHeight(client.options.getChatHeightUnfocused().getValue())+48;

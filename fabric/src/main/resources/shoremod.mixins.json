@@ -11,6 +11,8 @@
     "MouseMixin",
     "EntityStatusMixin",
     "ShoreCommandTreeMixin",
+    "PowerCooldownMixin",
+    "WorldTimeLagMixin",
     "DisconnectMixin",
     "TextureSamplerAccessor",
     "GlyphBakerMixin",

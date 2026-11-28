@@ -1,7 +1,7 @@
 name: Build and release ShoreMod
 on:
   push:
-    branches: ['main', 'fix/restore-hud-152']
+    branches: ['main', 'release/shoremod-1.5.3']
     paths: ['fabric/**', 'common/**', 'plugin/**', 'scripts/**', 'build.gradle', 'gradle.properties', 'settings.gradle', 'gradle/**', '.github/workflows/compat-build.yml']
   workflow_dispatch:
 concurrency:
@@ -295,7 +295,7 @@ jobs:
               with zipfile.ZipFile(path) as jar:
                   if 'fabric.mod.json' in jar.namelist():
                       meta=json.loads(jar.read('fabric.mod.json'))
-                      assert meta['version']=='1.5.2',meta
+                      assert meta['version']=='1.5.3',meta
                       versions.add(meta['depends']['minecraft'])
                   else:
                       assert 'plugin.yml' in jar.namelist()
@@ -305,17 +305,17 @@ jobs:
           print('PASS: seven client versions; companion plugin included only in private checkout')
           PY
       - name: Package one universal client
-        run: python3 scripts/package_universal.py jars universal/ShoreMod-1.5.2.jar
+        run: python3 scripts/package_universal.py jars universal/ShoreMod-1.5.3.jar
       - name: Verify real Fabric version selection
-        run: python3 scripts/check_universal.py universal/ShoreMod-1.5.2.jar
+        run: python3 scripts/check_universal.py universal/ShoreMod-1.5.3.jar
       - uses: actions/upload-artifact@v4
         with:
-          name: ShoreMod-1.5.2
+          name: ShoreMod-1.5.3
           if-no-files-found: error
           path: universal/*
       - uses: actions/upload-artifact@v4
         with:
-          name: ShoreMod-1.5.2-All-Jars
+          name: ShoreMod-1.5.3-All-Jars
           path: jars/*.jar
           if-no-files-found: error
 
@@ -325,15 +325,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          if gh release view v1.5.2 >/dev/null 2>&1; then
-            echo "Release v1.5.2 already exists; preserving its published assets."
+          if gh release view v1.5.3 >/dev/null 2>&1; then
+            echo "Release v1.5.3 already exists; preserving its published assets."
             exit 0
           fi
           cat > release-notes.txt <<'NOTES'
-          Restores the 1.4.1 appearance of the ShoreMod HUD and settings menu. The previous HUD background (#101217 at 85% opacity), card and border colors, and green toggles are back. Existing 1.5.0 and 1.5.1 profiles migrate automatically without a settings reset.
+          Adds the Custom Power HUD, Power Codex (/shore powers), optional MultiKits and Shop Survival HUD profiles, and a Lag Meter that separates frame spikes, ping, and incoming world update cadence.
 
-          The 1.5.1 server companion supports this client, including giveaways, tic-tac-toe, clips, and command completion.
+          Settings now reuse filtered results, skip offscreen cards, and scroll consistently at different frame rates. Motion blur preserves its existing buffer budget and avoids reallocating its history after brief pauses.
+
+          The Power HUD displays cooldowns the server already sends to Minecraft. A listed duration is not a live countdown. No server plugin or proxy update is required.
 
           Replace the old ShoreMod client JAR and use the Fabric API for your Minecraft version. Supports 1.21.5, 1.21.8, 1.21.10, 1.21.11, 26.1, 26.2 and 26.3.
           NOTES
-          gh release create v1.5.2 universal/ShoreMod-1.5.2.jar universal/ShoreMod-1.5.2.jar.sha256 --target "$GITHUB_SHA" --title "ShoreMod 1.5.2" --notes-file release-notes.txt
+          gh release create v1.5.3 universal/ShoreMod-1.5.3.jar universal/ShoreMod-1.5.3.jar.sha256 --target "$GITHUB_SHA" --title "ShoreMod 1.5.3" --notes-file release-notes.txt

@@ -2,7 +2,7 @@
 
 Fabric client mod for Minecraft **1.21.5, 1.21.8, 1.21.10, 1.21.11, 26.1, 26.2, and 26.3**.
 
-[Download ShoreMod 1.5.2](https://github.com/ShoreSMP/ShoreMod-Client/releases/download/v1.5.2/ShoreMod-1.5.2.jar) | [All releases](https://github.com/ShoreSMP/ShoreMod-Client/releases)
+[Download ShoreMod 1.5.3](https://github.com/ShoreSMP/ShoreMod-Client/releases/download/v1.5.3/ShoreMod-1.5.3.jar) | [All releases](https://github.com/ShoreSMP/ShoreMod-Client/releases)
 
 ## Install
 
@@ -28,6 +28,10 @@ Open settings with **Right Shift** or **/shore**. The HUD and settings menu use 
 - Waypoint quick menu on **M**, `/waypoint add <name> [x y z]`, tracking, offscreen indicators, editing/colors, coordinate copying and optional death markers.
 - Darker, single-column settings with configurable panel/HUD/inventory colors, padding and spacing. Updates panel removed.
 
+- Custom Power HUD: shows a recognized held weapon’s ability and activation hint on Shore servers. Item cooldown timers reflect the timers sent to Minecraft. A listed duration is not a live countdown or a guarantee that an ability can fire.
+- Power Codex: use `/shore powers` to compare two items from your inventory.
+- HUD Profiles: turn on **HUD → HUD Profiles** for separate MultiKits and Shop Survival layouts. When a mode cannot be verified, use the manual choice for the current connection.
+- Optional Lag Meter (HUD settings): separate FPS, recent frame spikes, network ping and a passive estimate from received world-clock packets. World sync is not a backend-wide or Folia region TPS metric, and missing data is shown explicitly.
 - Low-overhead preset: disables recording and 3D HUD item icons; repeated nameplate text is cached.
 - Configurable block outline, compact F3 panel, inventory opacity, and Minecraft GUI size.
 - Colored hitboxes for loaded visible entities, with optional custom range and a configurable entity cap. Vanilla hitboxes can stay enabled without hiding the ShoreMod HUD.

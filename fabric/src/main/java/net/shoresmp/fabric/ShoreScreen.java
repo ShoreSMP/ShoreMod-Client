@@ -273,8 +273,12 @@ public final class ShoreScreen extends Screen {
                 s.action("Delete marker","Click twice to permanently remove this marker","Delete",()->{if(s.deleteWaypoint==w&&System.currentTimeMillis()<s.deleteWaypointUntil){c.savedWaypoints.remove(w);s.deleteWaypoint=null;c.save();s.build();}else{s.deleteWaypoint=w;s.deleteWaypointUntil=System.currentTimeMillis()+3000;ShoreClient.tell("Click Delete again to remove "+w.name);}});
             }
         });
+        mod("hudprofiles","HUD Profiles","Automatically switch separate HUD layouts by Shore game mode.","HUD","gear",true,
+            ()->c.hudProfilesEnabled,v->c.hudProfilesEnabled=v,ShoreHudProfiles::settings);
         mod("fps","FPS","Your frames per second.","HUD","gauge",true,()->c.hudFps,v->c.hudFps=v,hudSettings.apply("fps"));
         mod("ping","Ping","Your latency to the server in milliseconds.","HUD","signal",true,()->c.hudPing,v->c.hudPing=v,hudSettings.apply("ping"));
+        mod("lagmeter","Lag Meter","FPS and frame spikes, network ping, and estimated world sync (not server-wide TPS).","HUD","gauge",true,
+                ()->c.hudLag,v->{c.hudLag=v;if(!v)ShoreLag.clear();},hudSettings.apply("lagmeter"));
         mod("coords","Coordinates","Your position and the direction you are facing.","HUD","pin",true,()->c.hudCoords,v->c.hudCoords=v,s->{
             s.section("Readout");
             s.toggle("Facing direction","Add a second line for the compass direction",()->c.coordsFacing,v->c.coordsFacing=v);
@@ -512,6 +516,10 @@ public final class ShoreScreen extends Screen {
             s.toggle("Show distance","How far away your target is",()->c.targetDistance,v->c.targetDistance=v);
             hudSettings.apply("target").accept(s);
         });
+        mod("powerhud","Custom Power HUD","Shows the equipped weapon’s power and the item cooldown the server sends.","PvP","target",true,()->c.powerHud,v->c.powerHud=v,s->{
+            s.action("Power Codex","Compare the abilities on two items you own","Open",()->ShoreClient.openNextTick(()->new ShorePowerCodex(s)));
+            hudSettings.apply("powerhud").accept(s);
+        });
         mod("potions","Potion Effects","Active effects with their level and time left.","PvP","potion",true,()->c.potionHud,v->c.potionHud=v,hudSettings.apply("potions"));
         mod("items","Item Counter","How many totems, pearls, gapples and crystals you are carrying.","PvP","items",true,()->c.itemCounter,v->c.itemCounter=v,s->{
             s.section("Count");
@@ -538,8 +546,12 @@ public final class ShoreScreen extends Screen {
     private boolean favorite(Module m){return ShoreClient.config.favorites.contains(m.id());}
     private void toggleFavorite(Module m){var f=ShoreClient.config.favorites;if(!f.remove(m.id()))f.add(m.id());ShoreClient.config.save();}
     private void toggleModule(Module m){m.set().accept(!m.get().getAsBoolean());ShoreClient.config.save();}
+    private final net.shoresmp.core.MenuFrames.FilterCache<Module> gridFilter=new net.shoresmp.core.MenuFrames.FilterCache<>();
+    private final java.util.function.Function<String,List<Module>> gridQuery=this::filterModules;
     private List<Module> visibleModules(){
-        String q=search.text.strip().toLowerCase(Locale.ROOT);
+        return gridFilter.get(category,search.text,favoritesOnly,ShoreClient.config.favorites,gridQuery);
+    }
+    private List<Module> filterModules(String q){
         return modules.stream().filter(m->category.equals("All")||(category.equals("New")?m.isNew():m.category().equals(category)))
             .filter(m->!favoritesOnly||favorite(m))
             .filter(m->q.isEmpty()||(m.name()+" "+m.desc()+" "+m.category()).toLowerCase(Locale.ROOT).contains(q)).toList();
@@ -616,6 +628,7 @@ public final class ShoreScreen extends Screen {
                 section("Commands");
                 info("/shore","Open this menu",()->"");
                 info("/shore deaths","List your recent death locations",()->"");
+                action("Power Codex","Compare the abilities on two items you own","Open",()->ShoreClient.openNextTick(()->new ShorePowerCodex(this)));
                 info("/shoremod giveaway [code]","Host a giveaway or enter with the host's code",()->"");
                 info("/shoremod tictactoe","Challenge another ShoreMod player",()->"");
                 info("/shoremod clip","Save the gameplay buffered by Clip Recorder",()->"");
@@ -848,7 +861,7 @@ public final class ShoreScreen extends Screen {
         var window=client.getWindow();
         mx=ui.fromGui(client.mouse.getScaledX(window));my=ui.fromGui(client.mouse.getScaledY(window));
         hits.clear();tooltip=null;clip=null;
-        scroll+=(scrollTarget-scroll)*Math.min(1,dt*14);if(Math.abs(scrollTarget-scroll)<0.3f)scroll=scrollTarget;
+        scroll=net.shoresmp.core.MenuFrames.smoothScroll(scroll,scrollTarget,dt);
 
         updatePalette(ShoreClient.config);
         ShoreMenuBackground.draw(ui,ShoreClient.config);
@@ -945,8 +958,12 @@ public final class ShoreScreen extends Screen {
         ui.scissor(px,top,pw,viewH);
         // Bold titles only if every title fits in bold; otherwise all regular, so the grid stays consistent.
         boolean titleBold=true;for(Module m:modules)if(ui.width(m.name(),true,15)>cardW-74){titleBold=false;break;}
-        for(int i=0;i<list.size();i++){
-            float x0=ix+(i%cols)*(cardW+gap),y0=top+(i/cols)*(cardH+gap)-scroll;
+        float stride=cardH+gap;
+        int firstRow=net.shoresmp.core.MenuFrames.firstCandidateRow(scroll,stride,cardH,rowsN);
+        int endRow=net.shoresmp.core.MenuFrames.endCandidateRow(scroll,viewH,stride,rowsN);
+        int end=Math.min(list.size(),endRow*cols);
+        for(int i=firstRow*cols;i<end;i++){
+            float x0=ix+(i%cols)*(cardW+gap),y0=top+(i/cols)*stride-scroll;
             if(y0+cardH<top||y0>top+viewH)continue;
             drawCard(list.get(i),x0,y0,cardW,cardH,titleBold);
         }
@@ -1032,7 +1049,7 @@ public final class ShoreScreen extends Screen {
         Map.entry("reconnect",new String[]{"autoReconnect","autoReconnectDelay"}),Map.entry("logos",new String[]{"badgeNametags","badgeTab"}),
         Map.entry("clips",new String[]{"clipFps","clipWidth","clipSeconds","clipJpegQuality","clipPopup","recordingProtectFps","saveEveryDisconnect","punishmentPhrases","maxClipStorageMb"}),
         Map.entry("crosshair",new String[]{"crosshairLength","crosshairGap","crosshairThickness","crosshairDot","crosshairColor","crosshairOutline","crosshairMode","crosshairImageSize","crosshairOpacity","crosshairTint","crosshairCustomColor","crosshairOutlineColor","crosshairOutlineOpacity"}));
-    private static final Set<String> HUD_IDS=Set.of("stopwatch","days","fps","ping","coords","biome","clock","armor","cps","togglesprint","keystrokes","target","potions","items");
+    private static final Set<String> HUD_IDS=Set.of("stopwatch","days","fps","ping","lagmeter","coords","biome","clock","armor","cps","togglesprint","keystrokes","target","powerhud","potions","items");
     /** Restores this module's own settings (not its on/off state) to their defaults. */
     private void resetModule(Module m){
         Config c=ShoreClient.config,d=new Config();

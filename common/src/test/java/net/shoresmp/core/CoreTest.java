@@ -12,6 +12,50 @@ public final class CoreTest {
     private static int checks;
     private static void check(boolean value, String message) { checks++; if (!value) throw new AssertionError(message); }
     public static void main(String[] args) throws Exception {
+        var chained=PowerLore.find(List.of("§7Right-click: chain the nearest enemy,","then steal their speed.","⚡ Cooldown: 18 seconds"));
+        check(chained!=null&&chained.trigger().equals("Right-click")&&chained.description().equals("chain the nearest enemy, then steal their speed.")&&chained.listedCooldown().equals("18 seconds"),"configured MultiKits weapon lore");
+        var bind=PowerLore.find(List.of("Power (Right-Click): Chain Bind","Cooldown: 2m"));
+        check(bind!=null&&bind.trigger().equals("Right-click")&&bind.description().equals("Chain Bind")&&bind.listedCooldown().equals("2m"),"labelled power");
+        check(PowerLore.find(List.of("Right-click to open","Available: 15s"))==null,"crate prompt is not a power");
+        check(PowerLore.find(List.of("Attack speed: 1.6","Cooldown: 2s"))==null,"cooldown alone does not prove a power");
+        check(PowerLore.find(List.of("Ability: Wind Rush")).trigger().isEmpty(),"never invents an unknown gesture");
+        check(PowerLore.cooldownSeconds(60,1f/3f)==1&&PowerLore.cooldownSeconds(60,0.35f)==2,"round time up by integer ticks, not floating point noise");
+        check(PowerLore.cooldownSeconds(900,0)==0&&PowerLore.cooldownSeconds(0,0.8f)==0,"unobserved or expired timings do not invent seconds");
+        var menuFilter=new MenuFrames.FilterCache<String>();
+        var menuFavorites=new ArrayList<>(List.of("one"));
+        int[] filterRuns={0};
+        java.util.function.Function<String,List<String>> menuQuery=q->{filterRuns[0]++;return List.of(q);};
+        var firstGrid=menuFilter.get("All"," FPS ",false,menuFavorites,menuQuery);
+        check(firstGrid.equals(List.of("fps")),"grid normalizes a query on change");
+        for(int frame=0;frame<240;frame++)
+            check(menuFilter.get("All"," FPS ",false,menuFavorites,menuQuery)==firstGrid,"steady menu reuses its filtered list");
+        menuFavorites.add("two");
+        check(menuFilter.get("All"," FPS ",false,menuFavorites,menuQuery)==firstGrid,"favorite changes do not invalidate unfiltered results");
+        menuFilter.get("All"," FPS ",true,menuFavorites,menuQuery);
+        menuFavorites.remove("one");
+        menuFilter.get("All"," FPS ",true,menuFavorites,menuQuery);
+        menuFilter.get("Combat"," FPS ",true,menuFavorites,menuQuery);
+        menuFilter.get("Combat","ping",true,menuFavorites,menuQuery);
+        check(filterRuns[0]==5,"favorite mode, favorite edits, category and search invalidate the grid");
+        float slow=0, fast=0;
+        for(int f=0;f<6;f++)slow=MenuFrames.smoothScroll(slow,200,1f/30);
+        for(int f=0;f<48;f++)fast=MenuFrames.smoothScroll(fast,200,1f/240);
+        check(Math.abs(slow-fast)<0.001,"scroll travels the same distance at 30 and 240 FPS");
+        check(MenuFrames.smoothScroll(0,200,0.10f)<200,"a long frame does not jump all the way to the scroll target");
+        check(MenuFrames.smoothScroll(199.9f,200,1f/60)==200,"scroll comes fully to rest");
+        var layoutRandom=new Random(28341);
+        for(int test=0;test<2000;test++){
+            float height=150+layoutRandom.nextFloat()*70,stride=height+14;
+            int rows=layoutRandom.nextInt(120);
+            float view=40+layoutRandom.nextFloat()*390,scroll=layoutRandom.nextFloat()*rows*stride;
+            int start=MenuFrames.firstCandidateRow(scroll,stride,height,rows),end=MenuFrames.endCandidateRow(scroll,view,stride,rows);
+            check(start<=end&&end<=rows,"candidate rows stay in bounds");
+            check(end-start<=7,"grid visits only near-visible rows regardless of overall size");
+            for(int row=0;row<rows;row++){
+                float y=200+row*stride-scroll;
+                if(y+height>=200&&y<=200+view)check(row>=start&&row<end,"a visible row is never culled");
+            }
+        }
         long[] tick={10_000_000};
         var watch=new Stopwatch(()->tick[0]);
         watch.startStop(); tick[0]+=1_234_567_890;
@@ -55,6 +99,16 @@ public final class CoreTest {
             check(Math.abs(smaller-normal/2)<0.0001f,"overall HUD size shrinks complete geometry by half");
             check(Math.abs(HudScale.guiUnits(1080,gui,100,50)*gui-smaller)<0.0001f,"per-element scaling uses the same box/icon/text geometry");
         }
+        check(HudMode.fromConnection("play.shoresmp.net:25565","ShoreSMP • Shop Survival",HudMode.DEFAULT)==HudMode.SHOP,"explicit mode in sidebar");
+        check(HudMode.fromConnection("play.shoresmp.net","ShoreSMP",HudMode.fromCommands(List.of("help","multikitscore:kit")))==HudMode.MULTIKITS,"namespaced backend mode");
+        check(HudMode.fromConnection("PLAY.SHORESMP.NET.","ShoreSMP • Shop Survival",HudMode.MULTIKITS)==HudMode.SHOP,"explicit current sidebar beats earlier backend evidence");
+        check(HudMode.fromConnection("play.shoresmp.net","not multikits",HudMode.DEFAULT)==HudMode.DEFAULT,"no loose mode substring matching");
+        check(HudMode.fromConnection("shoresmp.net.invalid","MultiKits",HudMode.MULTIKITS)==HudMode.DEFAULT,"non-Shore servers cannot trigger auto mode");
+        check(HudMode.fromConnection("shopsurvival.shoresmp.net",null,HudMode.DEFAULT)==HudMode.SHOP,"dedicated mode address as fallback");
+        check(HudMode.fromConnection("play.shoresmp.net",null,HudMode.fromCommands(List.of("multikits","core:kit")))==HudMode.DEFAULT,"generic shortcuts are not reliable evidence");
+        check(HudMode.active(false,HudMode.SHOP,HudMode.MULTIKITS)==HudMode.DEFAULT,"disabled profiles inherit default");
+        check(HudMode.active(true,HudMode.SHOP,HudMode.DEFAULT)==HudMode.DEFAULT,"explicit Default overrides automatic detection");
+        check(HudMode.active(true,HudMode.DEFAULT,HudMode.MULTIKITS)==HudMode.MULTIKITS,"manual selection works when mode is unknown");
         check(Payments.amount("5b").equals(new BigDecimal("5000000000.00")),"billion input expands exactly");
         check(Payments.amount("2.5M").equals(new BigDecimal("2500000.00")),"case-insensitive decimal suffix");
         for(String n:List.of("0.01","999.99","1k","1.25m","5b","1t","1000t","5.000000001b")){
@@ -74,6 +128,28 @@ public final class CoreTest {
         pixels.clear();pixels.undo();check(pixels.get(31,31)==0xFF12AB34,"clear can be undone");
         var copied=pixels.copy();copied[0]=0;check(pixels.get(0,0)==0xFF12AB34,"saved snapshots cannot mutate canvas");
         pixels.line(-1,0,999,999,0);check(pixels.get(31,31)==0xFF12AB34,"out of bounds strokes are ignored");
+        var worldSync = new WorldSyncEstimator();
+        long sec = 1_000_000_000L;
+        check(Double.isNaN(worldSync.ticksPerSecond(0)), "world sync does not guess before samples");
+        worldSync.observe(1000, 0);
+        worldSync.observe(1020, sec + 220_000_000);
+        worldSync.observe(1040, 2 * sec - 250_000_000);
+        check(Double.isNaN(worldSync.ticksPerSecond(2 * sec)), "short, jittery span displays no estimate");
+        worldSync.observe(1060, 3 * sec);
+        check(worldSync.ticksPerSecond(3 * sec) == 20, "jitter inside the sampling span cancels out");
+        worldSync.observe(1060, 5 * sec);
+        check(Double.isNaN(worldSync.ticksPerSecond(9 * sec)), "duplicates do not extend a stale estimate");
+        worldSync.observe(20, 9 * sec);
+        check(Double.isNaN(worldSync.ticksPerSecond(9 * sec)), "world time rollback re-primes sampling");
+        for (int i = 1; i <= 12; i++) worldSync.observe(20L * (i + 1), (9 + 2L * i) * sec);
+        check(worldSync.ticksPerSecond(33 * sec) == 10, "sustained slow game time stays visible after the ring wraps");
+        worldSync.observe(300, 39 * sec);
+        check(Double.isNaN(worldSync.ticksPerSecond(39 * sec)), "receiving packets after a stale gap starts a new window");
+        worldSync.clear();
+        for (int i = 0; i <= 3; i++) worldSync.observe(10_000L * i, i * sec);
+        check(Double.isNaN(worldSync.ticksPerSecond(3 * sec)), "impossible world time discontinuities are not displayed as ticks per second");
+        worldSync.clear();
+        check(Double.isNaN(worldSync.ticksPerSecond(3 * sec)), "session clear never retains earlier estimates");
         var budget=new CaptureBudget();int captures=0;
         for(long now=1;now<1_000_000_000L;now+=8_333_333L){budget.observe(now);if(budget.allow(now,30,1920L*1080,true))captures++;}
         check(captures>0&&captures<=9,"protected recording is capped near eight readbacks per second");

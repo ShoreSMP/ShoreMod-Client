@@ -25,6 +25,7 @@ public final class ShoreCommandRouting {
 
     /** Modify the attached node, preserving server-provided permissions, arguments and completion providers. */
     public static <S> void addSuggestions(CommandDispatcher<S> dispatcher) {
+        ShoreHudProfiles.receiveCommands(dispatcher);
         CommandNode<S> root = dispatcher.getRoot().getChild("shoremod");
         serverRoot = root != null;
         if (root == null) root = dispatcher.register(LiteralArgumentBuilder.<S>literal("shoremod").executes(context -> 1));

@@ -16,6 +16,8 @@ for p in src.rglob('*.java'):
  s=s.replace('vanilla.render(ctx,tick)','vanilla.extractRenderState(ctx,tick)')
  s=s.replace('.getChat().addMessage(','.getChat().addClientSystemMessage(')
  s=s.replace('.handleInventoryMouseClick(','.handleContainerInput(')
+ if p.name=='WorldTimeLagMixin.java':
+  s=s.replace('method = "onWorldTimeUpdate"', 'method = "handleSetTime"').replace('packet.time()', 'packet.gameTime()')
  if target in ['26.2','26.3']:
   s=s.replace('client.hud.', 'client.gui.hud.').replace('client.gui.setOverlayMessage(', 'client.gui.hud.setOverlayMessage(')
   s=s.replace('client.options.hideGui','client.gui.hud.isHidden()').replace('mc.options.hideGui','mc.gui.hud.isHidden()')
@@ -58,6 +60,8 @@ for p in src.rglob('*.java'):
         });
     }
 """+s[end:]
+  if p.name=='ShorePowerCodex.java':
+   s=s.replace('click.button()!=0','click.button()!=org.lwjgl.sdl.SDLMouse.SDL_BUTTON_LEFT')
   if p.name=='ShoreGameScreen.java':
    s=s.replace('click.button()!=0','click.button()!=org.lwjgl.sdl.SDLMouse.SDL_BUTTON_LEFT')
    s=s.replace('public void tick(){','public void tick(){minecraft.onTextInputFocusChange(this,focused!=null);')
@@ -71,6 +75,8 @@ for p in src.rglob('*.java'):
    s=s.replace('if(button==0)leftClicks.addLast(now);else if(button==1)rightClicks.addLast(now);','if(button==1)leftClicks.addLast(now);else if(button==3)rightClicks.addLast(now);')
  if p.name=='BrightnessOptionsMixin.java':
   s=s.replace('method="write"','method="save"')
+ if p.name=='PowerCooldownMixin.java':
+  s=s.replace('method="onCooldownUpdate"','method="handleItemCooldown"')
  if p.name=='ShoreCommandTreeMixin.java':
   s=s.replace('method="onCommandTree"','method="handleCommands"')
  if p.name=='ChatHudMixin.java':

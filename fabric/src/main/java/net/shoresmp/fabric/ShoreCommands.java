@@ -16,6 +16,9 @@ public final class ShoreCommands {
                 .then(ClientCommandManager.argument("code",StringArgumentType.word())
                     .executes(ctx -> ShoreGames.open(ShoreGames.Kind.GIVEAWAY, StringArgumentType.getString(ctx,"code")))))
               .then(ClientCommandManager.literal("tictactoe").executes(ctx -> ShoreGames.open(ShoreGames.Kind.TICTACTOE,"")))
+              .then(ClientCommandManager.literal("powers").executes(ctx -> {
+                  ShoreClient.openNextTick(() -> new ShorePowerCodex(null)); return 1;
+              }))
               .then(ClientCommandManager.literal("clip").executes(ctx -> { ShoreClient.recorder.saveManual(); return 1; }))
               .then(ClientCommandManager.literal("status").executes(ctx->{ShoreClient.tell(ShoreClient.presenceStatus());ShoreClient.tell("Badges: "+ShoreClient.config.badges+", nametags: "+ShoreClient.config.badgeNametags+", tab: "+ShoreClient.config.badgeTab);ShoreClient.resyncPresence();return 1;})).then(ClientCommandManager.literal("deaths").executes(ctx -> deaths())
                 .then(ClientCommandManager.literal("clear").executes(ctx -> {

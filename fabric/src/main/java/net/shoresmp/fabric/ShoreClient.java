@@ -85,12 +85,16 @@ public final class ShoreClient implements ClientModInitializer {
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             sessionEpoch++; latestUpdate=null;announcedUpdate="";nextUpdateCheck=0;
             backendConfirmed=false;roster.clear(); lastRosterAt = 0; nextHello = 0; payments.cancel(false);
+            ShorePowerHud.clear();
             recorder.beginSession();
             ShoreTools.joined(client);
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            ShorePowerHud.clear();
             ShoreCommandRouting.clear();
+            ShoreHudProfiles.clear();
             stopwatch.reset();
+            ShoreLag.clear();
             sessionEpoch++;ShoreMotionBlur.clear();ShoreCrystals.reload();
             pendingScreen.set(null);latestUpdate=null;announcedUpdate="";
             backendConfirmed=false;payments.cancel(false); roster.clear(); lastRosterAt = 0;
@@ -118,6 +122,7 @@ public final class ShoreClient implements ClientModInitializer {
             payments.tick(client);
             ShoreTools.tick(client);
             ShorePvp.tick(client);
+            ShoreHudProfiles.tick(client);
             ShoreVisuals.tick(client);
             while(waypointKey.wasPressed()){var waypointMenu=new ShoreScreen(null);waypointMenu.showModule("waypoints");openNextTick(()->waypointMenu);}
             if (config.extendedChat) client.options.getTextBackgroundOpacity().setValue(config.chatOpacity);

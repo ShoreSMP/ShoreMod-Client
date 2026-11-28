@@ -71,7 +71,7 @@ final class ShoreSelfTest {
             step(10,c->shot(c,"gui"+s+"_hud"));
             step(2,c->((ShoreScreen)c.currentScreen).showGrid("All","zzz"));
             step(10,c->shot(c,"gui"+s+"_empty"));
-            for(String id:new String[]{"zoom","crosshair","shulker","items","fps"}){
+            for(String id:new String[]{"zoom","crosshair","shulker","items","fps","powerhud","hudprofiles","lagmeter"}){
                 step(2,c->((ShoreScreen)c.currentScreen).showModule(id));
                 step(10,c->shot(c,"gui"+s+"_module_"+id));
             }

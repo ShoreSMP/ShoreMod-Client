@@ -28,6 +28,9 @@ public final class Config {
     public boolean mentionSound = false;
     // HUD overlay
     public boolean hud = true, hudFps = true, hudPing = true, hudCoords = false, hudBiome = false, hudClock = false, hudArmor = true;
+    public boolean hudProfilesEnabled = false;
+    ShoreHudProfiles.Layout hudMultiKits = new ShoreHudProfiles.Layout(), hudShopSurvival = new ShoreHudProfiles.Layout();
+    public boolean hudLag = false;
     public int hudCorner = 0, hudScale = 100;
     /** Per-element HUD size in percent, keyed by module id (fps, ping, coords, biome, clock, armor). */
     public Map<String,Integer> hudSizes = new HashMap<>();
@@ -114,6 +117,7 @@ public final class Config {
     public int shulkerMode = 0, hudBgOpacity = 85, hudTextColor = 0, stackStyle = 0;
     public int stackLookback = 8, mentionColor = 0;
     // PvP
+    public boolean powerHud = true;
     public boolean targetHud = false, potionHud = false, keystrokes = false, itemCounter = false;
     public boolean totemPops = false, totemPopsSelf = false, keystrokesMouse = true, keystrokesSpace = true;
     public boolean itemsTotem = true, itemsPearl = true, itemsGapple = true, itemsCrystal = true, itemsArrow = false, itemsXp = false;
@@ -239,6 +243,9 @@ public final class Config {
         shulkerMode = Math.clamp(shulkerMode, 0, 1); hudBgOpacity = Math.clamp(hudBgOpacity, 0, 100); hudTextColor = Math.clamp(hudTextColor, 0, 3); stackStyle = Math.clamp(stackStyle, 0, 2); stackLookback = Math.clamp(stackLookback, 1, 20); mentionColor = Math.clamp(mentionColor, 0, 5);
         crosshairGap = Math.clamp(crosshairGap, 0, 10); crosshairThickness = Math.clamp(crosshairThickness, 1, 4);
         while (deaths.size() > 10) deaths.removeLast();
+        if(hudMultiKits==null)hudMultiKits=new ShoreHudProfiles.Layout();
+        if(hudShopSurvival==null)hudShopSurvival=new ShoreHudProfiles.Layout();
+        hudMultiKits.validate();hudShopSurvival.validate();
         hudCorner = Math.clamp(hudCorner, 0, 3); hudScale = Math.clamp(hudScale, 50, 250);
         if (hudSizes == null) hudSizes = new HashMap<>();
         hudSizes.replaceAll((k, v) -> v == null ? 100 : Math.clamp(v, 50, 250));
