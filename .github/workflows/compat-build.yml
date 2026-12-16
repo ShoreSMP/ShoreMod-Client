@@ -159,9 +159,9 @@ jobs:
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '9.7.0'
+          gradle-version: ${{ matrix.minecraft == '26.4' && '9.9.0' || '9.7.0' }}
       - run: python3 scripts/prepare_compat.py '${{ matrix.minecraft }}'
-      - run: gradle :fabric:compatClasspath --console=plain
+      - run: gradle :fabric:compatClasspath --console=plain --stacktrace
       - run: python3 scripts/finalize_compat.py '${{ matrix.minecraft }}'
       - run: gradle :common:coreTest :fabric:build --console=plain --stacktrace
       - run: python3 scripts/verify_compat.py '${{ matrix.minecraft }}'
