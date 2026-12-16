@@ -1,5 +1,10 @@
 [
   {
+    "minecraft": "26.4",
+    "yarn": null,
+    "fabric_api": "0.169.4+26.4"
+  },
+  {
     "minecraft": "26.3",
     "yarn": null,
     "fabric_api": "0.166.2+26.3"

@@ -241,7 +241,7 @@ public abstract class TotemPopMixin {
   file=root/'fabric/src/main/resources/shoremod.mixins.json';meta=json.loads(file.read_text());meta['client'].append('TotemPopMixin');file.write_text(json.dumps(meta,indent=2))
   file=root/'fabric/src/main/java/net/shoresmp/fabric/ShoreCompatPreflight.java';code=file.read_text().replace('for(String name:new String[]{','for(String name:new String[]{'+json.dumps(name)+',');file.write_text(code)
 
-if target=='26.3':
+if target in ['26.3','26.4']:
  graphics=api['net.minecraft.client.gui.GuiGraphicsExtractor']
  match=re.search(r'\bblitSprite\(([\w.]+),',graphics)
  if not match:print(graphics);raise RuntimeError('Cannot resolve the GUI render pipeline')

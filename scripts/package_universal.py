@@ -2,8 +2,8 @@
 import io,json,hashlib,sys,zipfile
 from pathlib import Path
 from verify_compat import verify_clean
-TARGETS={'1.21.5','1.21.8','1.21.10','1.21.11','26.1','26.2','26.3'}
-VERSION='1.5.3'
+TARGETS={'1.21.5','1.21.8','1.21.10','1.21.11','26.1','26.2','26.3','26.4'}
+VERSION='1.5.4'
 def package(folder,output):
  variants={};icon=None;shared={}
  for path in folder.glob('*.jar'):
@@ -42,6 +42,6 @@ def package(folder,output):
   for target,data in sorted(variants.items()):jar.writestr('META-INF/jars/shoremod-'+target+'.jar',data)
  verify_clean(output.read_bytes())
  output.with_suffix('.jar.sha256').write_text(hashlib.sha256(output.read_bytes()).hexdigest()+'  '+output.name+'\n')
- print('PASS: universal container contains seven exact-version clients')
+ print('PASS: universal container contains eight exact-version clients')
 if __name__=='__main__':package(Path(sys.argv[1]),Path(sys.argv[2]))
 

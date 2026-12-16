@@ -1,8 +1,8 @@
 """Install a development-only client startup/menu smoke-test hook."""
 from pathlib import Path
-current='client.gui.screen()' if target in ['26.2','26.3'] else 'client.screen' if modern else 'client.currentScreen'
+current='client.gui.screen()' if target in ['26.2','26.3','26.4'] else 'client.screen' if modern else 'client.currentScreen'
 stop='client.stop()' if modern else 'client.scheduleStop()'
-overlay='client.gui.overlay()' if target in ['26.2','26.3'] else 'client.getOverlay()'
+overlay='client.gui.overlay()' if target in ['26.2','26.3','26.4'] else 'client.getOverlay()'
 code=f'''package net.shoresmp.fabric;
 public final class ShoreCompatSmoke {{
  private static final boolean ACTIVE=Boolean.getBoolean("shoremod.compatSmoke");

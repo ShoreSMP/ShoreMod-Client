@@ -1,7 +1,7 @@
 name: Build and release ShoreMod
 on:
   push:
-    branches: ['main', 'release/shoremod-1.5.3']
+    branches: ['main', 'release/shoremod-1.5.4']
     paths: ['fabric/**', 'common/**', 'plugin/**', 'scripts/**', 'build.gradle', 'gradle.properties', 'settings.gradle', 'gradle/**', '.github/workflows/compat-build.yml']
   workflow_dispatch:
 concurrency:
@@ -138,7 +138,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        minecraft: ['26.1','26.2','26.3']
+        minecraft: ['26.1','26.2','26.3','26.4']
     steps:
       - uses: actions/checkout@v4
       - name: Install client runtime libraries
@@ -289,33 +289,33 @@ jobs:
           python3 - <<'PY'
           import json,pathlib,zipfile
           jars=list(pathlib.Path('jars').glob('*.jar'))
-          assert len(jars)==(8 if pathlib.Path('plugin/build.gradle').is_file() else 7),jars
+          assert len(jars)==(9 if pathlib.Path('plugin/build.gradle').is_file() else 8),jars
           versions=set();plugins=0
           for path in jars:
               with zipfile.ZipFile(path) as jar:
                   if 'fabric.mod.json' in jar.namelist():
                       meta=json.loads(jar.read('fabric.mod.json'))
-                      assert meta['version']=='1.5.3',meta
+                      assert meta['version']=='1.5.4',meta
                       versions.add(meta['depends']['minecraft'])
                   else:
                       assert 'plugin.yml' in jar.namelist()
                       plugins+=1
           assert plugins==(1 if pathlib.Path('plugin/build.gradle').is_file() else 0)
-          assert versions=={'1.21.11','1.21.10','1.21.8','1.21.5','26.1','26.2','26.3'},versions
-          print('PASS: seven client versions; companion plugin included only in private checkout')
+          assert versions=={'1.21.11','1.21.10','1.21.8','1.21.5','26.1','26.2','26.3','26.4'},versions
+          print('PASS: eight client versions; companion plugin included only in private checkout')
           PY
       - name: Package one universal client
-        run: python3 scripts/package_universal.py jars universal/ShoreMod-1.5.3.jar
+        run: python3 scripts/package_universal.py jars universal/ShoreMod-1.5.4.jar
       - name: Verify real Fabric version selection
-        run: python3 scripts/check_universal.py universal/ShoreMod-1.5.3.jar
+        run: python3 scripts/check_universal.py universal/ShoreMod-1.5.4.jar
       - uses: actions/upload-artifact@v4
         with:
-          name: ShoreMod-1.5.3
+          name: ShoreMod-1.5.4
           if-no-files-found: error
           path: universal/*
       - uses: actions/upload-artifact@v4
         with:
-          name: ShoreMod-1.5.3-All-Jars
+          name: ShoreMod-1.5.4-All-Jars
           path: jars/*.jar
           if-no-files-found: error
 
@@ -325,17 +325,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          if gh release view v1.5.3 >/dev/null 2>&1; then
-            echo "Release v1.5.3 already exists; preserving its published assets."
+          if gh release view v1.5.4 >/dev/null 2>&1; then
+            echo "Release v1.5.4 already exists; preserving its published assets."
             exit 0
           fi
           cat > release-notes.txt <<'NOTES'
-          Adds the Custom Power HUD, Power Codex (/shore powers), optional MultiKits and Shop Survival HUD profiles, and a Lag Meter that separates frame spikes, ping, and incoming world update cadence.
+          Adds Minecraft 26.4 support to the universal Fabric JAR. For OneClient on 26.4, add this JAR to the OneClient profile’s mods folder and restart Minecraft.
 
-          Settings now reuse filtered results, skip offscreen cards, and scroll consistently at different frame rates. Motion blur preserves its existing buffer budget and avoids reallocating its history after brief pauses.
-
-          The Power HUD displays cooldowns the server already sends to Minecraft. A listed duration is not a live countdown. No server plugin or proxy update is required.
-
-          Replace the old ShoreMod client JAR and use the Fabric API for your Minecraft version. Supports 1.21.5, 1.21.8, 1.21.10, 1.21.11, 26.1, 26.2 and 26.3.
+          Replace the old ShoreMod client JAR and use the Fabric API for your Minecraft version. Supports 1.21.5, 1.21.8, 1.21.10, 1.21.11, 26.1, 26.2, 26.3 and 26.4.
           NOTES
-          gh release create v1.5.3 universal/ShoreMod-1.5.3.jar universal/ShoreMod-1.5.3.jar.sha256 --target "$GITHUB_SHA" --title "ShoreMod 1.5.3" --notes-file release-notes.txt
+          gh release create v1.5.4 universal/ShoreMod-1.5.4.jar universal/ShoreMod-1.5.4.jar.sha256 --target "$GITHUB_SHA" --title "ShoreMod 1.5.4" --notes-file release-notes.txt

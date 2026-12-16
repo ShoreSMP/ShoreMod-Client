@@ -18,7 +18,7 @@ for p in src.rglob('*.java'):
  s=s.replace('.handleInventoryMouseClick(','.handleContainerInput(')
  if p.name=='WorldTimeLagMixin.java':
   s=s.replace('method = "onWorldTimeUpdate"', 'method = "handleSetTime"').replace('packet.time()', 'packet.gameTime()')
- if target in ['26.2','26.3']:
+ if target in ['26.2','26.3','26.4']:
   s=s.replace('client.hud.', 'client.gui.hud.').replace('client.gui.setOverlayMessage(', 'client.gui.hud.setOverlayMessage(')
   s=s.replace('client.options.hideGui','client.gui.hud.isHidden()').replace('mc.options.hideGui','mc.gui.hud.isHidden()')
   s=s.replace('.gameRenderer.getMainCamera()', '.gameRenderer.mainCamera()')
@@ -26,7 +26,7 @@ for p in src.rglob('*.java'):
   s=s.replace('minecraft.levelRenderer.allChanged()', 'minecraft.levelRenderer.invalidateCompiledGeometry(minecraft.level,minecraft.options,minecraft.gameRenderer.mainCamera(),minecraft.getBlockColors())')
   s=s.replace('client.levelRenderer.allChanged()', 'client.levelRenderer.invalidateCompiledGeometry(client.level,client.options,client.gameRenderer.mainCamera(),client.getBlockColors())')
   s=s.replace('mc.levelRenderer.allChanged()', 'mc.levelRenderer.invalidateCompiledGeometry(mc.level,mc.options,mc.gameRenderer.mainCamera(),mc.getBlockColors())')
- if target=='26.3':
+ if target in ['26.3','26.4']:
   s=s.replace('com.mojang.blaze3d.textures.', 'com.mojang.renderpearl.api.textures.')
   s=s.replace('import org.lwjgl.glfw.GLFW;','')
   s=re.sub(r'(?:org.lwjgl.glfw.)?GLFW.GLFW_KEY_(\w+)',lambda m:'com.mojang.blaze3d.platform.InputConstants.KEY_'+{'RIGHT_SHIFT':'RSHIFT','LEFT_SHIFT':'LSHIFT','LEFT_ALT':'LALT','RIGHT_ALT':'RALT','LEFT_CONTROL':'LCONTROL','RIGHT_CONTROL':'RCONTROL','ENTER':'RETURN','KP_ENTER':'NUMPADENTER'}.get(m[1],m[1]),s)

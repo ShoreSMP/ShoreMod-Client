@@ -1,8 +1,8 @@
 # ShoreMod
 
-Fabric client mod for Minecraft **1.21.5, 1.21.8, 1.21.10, 1.21.11, 26.1, 26.2, and 26.3**.
+Fabric client mod for Minecraft **1.21.5, 1.21.8, 1.21.10, 1.21.11, 26.1, 26.2, 26.3, and 26.4**.
 
-[Download ShoreMod 1.5.3](https://github.com/ShoreSMP/ShoreMod-Client/releases/download/v1.5.3/ShoreMod-1.5.3.jar) | [All releases](https://github.com/ShoreSMP/ShoreMod-Client/releases)
+[Download ShoreMod 1.5.4](https://github.com/ShoreSMP/ShoreMod-Client/releases/download/v1.5.4/ShoreMod-1.5.4.jar) | [All releases](https://github.com/ShoreSMP/ShoreMod-Client/releases)
 
 ## Install
 
@@ -11,7 +11,7 @@ Install Fabric and the Fabric API matching your Minecraft version. Put the JAR i
 | Minecraft | Fabric Loader | Java |
 |---|---|---|
 | Listed 1.21.x versions | 0.19.2+ | 21 |
-| 26.1, 26.2, 26.3 | 0.20.1+ | 25 |
+| 26.1, 26.2, 26.3, 26.4 | 0.20.1+ | 25 |
 
 Open settings with **Right Shift** or **/shore**. The HUD and settings menu use the 1.4.1 appearance, including charcoal HUD boxes at 85% opacity. You can adjust them in General settings.
 

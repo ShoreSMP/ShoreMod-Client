@@ -1,7 +1,7 @@
 """Read official dependency metadata for the requested Fabric targets."""
 import json, urllib.request, urllib.parse, xml.etree.ElementTree as ET
 from pathlib import Path
-TARGETS=['26.3','26.2','26.1','1.21.10','1.21.8','1.21.5']
+TARGETS=['26.4','26.3','26.2','26.1','1.21.10','1.21.8','1.21.5']
 def read(url):
  req=urllib.request.Request(url,headers={'User-Agent':'ShoreMod compatibility build'})
  with urllib.request.urlopen(req,timeout=90) as response:return response.read()
