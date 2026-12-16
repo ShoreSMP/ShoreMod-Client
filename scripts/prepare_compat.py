@@ -36,7 +36,7 @@ public abstract class LegacyChatHeadsMixin {
 
 (src/'net/shoresmp/fabric/ShoreSelfTest.java').write_text('package net.shoresmp.fabric; public final class ShoreSelfTest { public static void register(){} }')
 loader='0.20.1' if modern else '0.19.2'
-api=cfg['fabric_api'];plugin="net.fabricmc.fabric-loom" if modern else "fabric-loom";loom="1.20.+" if target=="26.4" else "1.18.2" if modern else "1.14.10";conf="implementation" if modern else "modImplementation"
+api=cfg['fabric_api'];plugin="net.fabricmc.fabric-loom" if modern else "fabric-loom";loom="1.20.2" if target=="26.4" else "1.18.2" if modern else "1.14.10";conf="implementation" if modern else "modImplementation"
 deps=f"""plugins {{ id '{plugin}' version '{loom}' }}
 dependencies {{
     minecraft 'com.mojang:minecraft:{target}'
@@ -188,6 +188,8 @@ with (root/'fabric/build.gradle').open('a',encoding='utf-8') as output:
 
 import runpy
 runpy.run_path(str(root/'scripts/compat_world150.py'),init_globals={'root':root,'target':target,'stage':'prepare'})
+if target=='26.4':
+ runpy.run_path(str(root/'scripts/compat_264.py'),init_globals={'src':src,'res':res,'root':root})
 runpy.run_path(str(root/'scripts/add_compat_smoke.py'),init_globals={'src':src,'res':res,'root':root,'modern':modern,'target':target})
 
 

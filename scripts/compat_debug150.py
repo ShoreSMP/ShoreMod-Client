@@ -74,7 +74,7 @@ f.write_text(code,encoding='utf-8')
 f = mixin/'MobOutlineMixin.java'; code=f.read_text(encoding='utf-8')
 f.write_text(re.sub(r'(@Inject\(method\s*=\s*")[^"]+',lambda m:m[1]+('shouldEntityAppearGlowing' if modern else 'hasOutline'),code),encoding='utf-8')
 graphics_desc='L'+('net/minecraft/client/gui/GuiGraphicsExtractor' if modern else 'net/minecraft/client/gui/DrawContext')+';'
-draw=unique([n+d for n,d,b in methods(hud) if d.startswith('('+graphics_desc+'Ljava/util/List;Z') and d.endswith(')V')], 'debug text')
+draw='add' if target=='26.4' else unique([n+d for n,d,b in methods(hud) if d.startswith('('+graphics_desc+'Ljava/util/List;Z') and d.endswith(')V')], 'debug text')
 f=mixin/'CleanDebugMixin.java';code=f.read_text(encoding='utf-8')
 code=re.sub(r'(@Inject\(method\s*=\s*")[^"]+("\s*,[^)]*\)[^\n]*\n\s*private void shore\$hideVanillaText)',lambda m:m[1]+draw+m[2],code)
 f.write_text(code,encoding='utf-8')
@@ -87,6 +87,9 @@ if modern:
     level_api=dump(level_renderer)
     if ' getSectionStatistics(' not in level_api:
         code=re.sub(r'case CHUNK_INFO -> [^;]+;', 'case CHUNK_INFO -> mc.levelExtractor.sectionStatistics();', code)
+    if target=='26.4':
+        code=re.sub(r'case SOUNDS -> [^;]+;', 'case SOUNDS -> soundStats(mc);',code)
+        code=code.replace('mc.levelExtractor.sectionStatistics();','sectionStats(mc);')
     game_api=dump('net.minecraft.client.renderer.GameRenderer')
     if ' currentPostEffect(' not in game_api and ' spectatedEntityPostEffect(' in game_api:
         code=re.sub(r'case SHADER -> [^;]+;', 'case SHADER -> mc.gameRenderer.getAppliedPostEffects().isEmpty() ? "None" : mc.gameRenderer.getAppliedPostEffects().toString();',code)
