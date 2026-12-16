@@ -206,3 +206,11 @@ if target in ['1.21.5','1.21.8']:
 
 import subprocess
 subprocess.run([sys.executable,str(root/'scripts/compat_debug150.py'),'prepare',target],check=True)
+
+if target=='26.4':
+ for screen in (src/'net/shoresmp/fabric').glob('*.java'):
+  code=screen.read_text()
+  # Apply after smoke instrumentation so both production and startup exercise the new entry point.
+  code=re.sub(r'public void extractRenderState\(GuiGraphicsExtractor (\w+),\s*int (\w+),\s*int (\w+),\s*float (\w+)\)\s*\{',
+              r'public void extractRenderState(GuiGraphicsExtractor \1){int \2=\1.mouseX(),\3=\1.mouseY();float \4=\1.partialTicks();',code)
+  screen.write_text(code)
